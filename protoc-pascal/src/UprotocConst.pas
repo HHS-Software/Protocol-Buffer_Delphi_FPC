@@ -17,7 +17,7 @@ type
     pbwstLenString, pbwstLenBytes, pbwstNestedMessage, pbwstRepteadNestedMessage, pbwstMapMessage,
     pbwstI32Fixed32, pbwstI32SFixed32, pbwstI32Float,
     pbwstMapPair,
-    pbwstUnused
+    pbwstUnUsed
     );
 
   PTProtoFieldToken = ^TProtoFieldToken;
@@ -33,7 +33,7 @@ type
     DefaultVal: string;
   end;
 
-const BuildVersionStr: string = 'v1.03';
+const BuildVersionStr: string = 'v1.04';
 
 const TEMPLATE_FILE_SIZE  = 10000; // MUST be equal or bigger that actual file size;
 
@@ -46,7 +46,7 @@ const WireDataSubTypeAsStr: array [TWireDataSubType] of string = ('pbwstUnknown'
     'pbwstLenString', 'pbwstLenBytes', 'pbwstNestedMessage', 'pbwstRepteadNestedMessage', 'pbwstMapMessage',
     'pbwstI32Fixed32', 'pbwstI32SFixed32', 'pbwstI32Float',
     'pbwstMapPair',
-    'pbwstUnused'
+    'pbwstUnUsed'
     );
 
 const WireDataSubTypeStr: array [TWireDataSubType] of string = ('*missing*',
@@ -70,7 +70,7 @@ const WireDataSubTypeToPascal: array [TWireDataSubType] of string = ('*missing*'
 const HeaderStr: array [0..2] of string = (
 '  protoc-pascal.exe',
 '    A tool to create Delphi files from Protocol Buffer v3 message files.',
-'    by HHS Software Corp (c) 2025.'
+'    by HHS Software Corp (c) 2026.'
 );
 
 const SucessStr: array [0..1] of string = (
@@ -80,7 +80,7 @@ const SucessStr: array [0..1] of string = (
 
 const PasHeaderStr: array [0..7] of string = (
 '{',
-'Subject to the terms of the MIT license: Copyright (c) 2025 HHS Software Corp.',
+'Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.',
 '  Created with protoc-pascal.exe',
 '    https://github.com/HHS-Software/Protocol-Buffer_Delphi_FPC',
 '    A utility to read and convert the Google Protocol Buffer v3 system into pascal code.',
@@ -215,6 +215,9 @@ const  // in the template file
   SetNestedCountArrayFuncNameNoParam: string = ('{*SETNESTEDCOUNTARRAYFUNCNAMENOPARAM*}');
   SetByteArray: string = ('{*SETBYTESARRAY*}');
   SetByteArrayEnd: string = ('{*SETBYTESARRAYEND*}');
+  PackedField: string = ('{*PACKEDFIELD*}');
+  PackedFieldEnd: string = ('{*PACKEDFIELDEND*}');
+  PackedFieldIndexId: string = ('{*PACKEDFIELDINDEXID*}');
 
 implementation
 

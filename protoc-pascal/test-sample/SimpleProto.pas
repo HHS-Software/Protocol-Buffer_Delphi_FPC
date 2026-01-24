@@ -1,6 +1,6 @@
 {
-Subject to the terms of the MIT license: Copyright (c) 2025 HHS Software Corp.
-  Created with protoc-pascal.exe   Version v1.02  (2025)
+Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
+  Created with protoc-pascal.exe   Version v1.04  (2026)
     https://github.com/HHS-Software/Protocol-Buffer_Delphi_FPC
     A utility to read and convert the Google Protocol Buffer v3 system into pascal code.
     The code is designed for the v3 proto.  Later proto versions possibly too.
@@ -44,6 +44,7 @@ type
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
     function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
     procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
+    function PackedField(FieldIndexIDRepeat: LongWord; var Size: Integer): Boolean; override;
     property ReqId: Integer read FReqId write SetReqId;  // 1
     property Field2: Double read FField2 write SetField2;  // 2
     property SomeString: string read FSomeString write SetSomeString;  // 3
@@ -60,7 +61,7 @@ implementation
 const
   SimpleFieldMaxID = 5;
   SimpleWireDataSubTypes: array [0..SimpleFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstVarIntInt32, pbwstI64Double, pbwstLenString, pbwstVarIntInt32, pbwstMapMessage);
+    pbwstUnUsed, pbwstVarIntInt32, pbwstI64Double, pbwstLenString, pbwstVarIntInt32, pbwstMapMessage);
   SimpleMapStrStrWireDataSubTypes: array [0..2] of TProtoBufWireDataSubType =
     (pbwstUnknown, pbwstLenString, pbwstLenString);
 
@@ -247,6 +248,21 @@ end;
 procedure TSimpleProto.SetMapStrStrCount(const Value: Integer);
 begin
   SetLength(FMapStrStr, Value);
+end;
+
+function TSimpleProto.PackedField(FieldIndexIDRepeat: LongWord; var Size: Integer): Boolean;
+var FieldIdx: Word;
+begin
+  FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
+  Result := True;
+  case FieldIdx of
+    4: Size := GetManyIntsCount;
+    else
+      begin
+        Result := False;
+        Size := 0;
+      end;
+  end;
 end;
 
 end.

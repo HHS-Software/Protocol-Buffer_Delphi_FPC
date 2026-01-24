@@ -1,6 +1,6 @@
 {
-Subject to the terms of the MIT license: Copyright (c) 2025 HHS Software Corp.
-  Created with protoc-pascal.exe   Version v1.02  (2025)
+Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
+  Created with protoc-pascal.exe   Version v1.04  (2026)
     https://github.com/HHS-Software/Protocol-Buffer_Delphi_FPC
     A utility to read and convert the Google Protocol Buffer v3 system into pascal code.
     The code is designed for the v3 proto.  Later proto versions possibly too.
@@ -97,7 +97,7 @@ implementation
 const
   NestedExampleFieldMaxID = 4;
   NestedExampleWireDataSubTypes: array [0..NestedExampleFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstVarIntInt32, pbwstNestedMessage, pbwstLenString, pbwstRepteadNestedMessage);
+    pbwstUnUsed, pbwstVarIntInt32, pbwstNestedMessage, pbwstLenString, pbwstRepteadNestedMessage);
 
 constructor TNestedExampleProto.Create;
 begin
@@ -237,7 +237,7 @@ end;
 const
   NestedFieldMaxID = 3;
   NestedWireDataSubTypes: array [0..NestedFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstVarIntInt32, pbwstLenString, pbwstNestedMessage);
+    pbwstUnUsed, pbwstVarIntInt32, pbwstLenString, pbwstNestedMessage);
 
 constructor TNestedProto.Create;
 begin
@@ -308,7 +308,7 @@ end;
 const
   AddressDetailFieldMaxID = 4;
   AddressDetailWireDataSubTypes: array [0..AddressDetailFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstVarIntInt32, pbwstLenString, pbwstLenString, pbwstLenString);
+    pbwstUnUsed, pbwstVarIntInt32, pbwstLenString, pbwstLenString, pbwstLenString);
 
 constructor TAddressDetailProto.Create;
 begin

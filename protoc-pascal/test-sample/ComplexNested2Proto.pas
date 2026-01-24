@@ -1,6 +1,6 @@
 {
-Subject to the terms of the MIT license: Copyright (c) 2025 HHS Software Corp.
-  Created with protoc-pascal.exe   Version v1.02  (2025)
+Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
+  Created with protoc-pascal.exe   Version v1.04  (2026)
     https://github.com/HHS-Software/Protocol-Buffer_Delphi_FPC
     A utility to read and convert the Google Protocol Buffer v3 system into pascal code.
     The code is designed for the v3 proto.  Later proto versions possibly too.
@@ -110,9 +110,9 @@ type
 
   TErrorStatusProto = class(TProtocolBuffer)
   private
-    FMessage: string;  // 1 
+    FAmessage: string;  // 1 
     FDetailsArray: array of TGoogleAnyProto;  // 2 Rep
-    procedure SetMessage(const Value: string);
+    procedure SetAmessage(const Value: string);
     function GetDetailsArray(Index: Integer): TGoogleAnyProto;
     function GetDetailsArrayCount: Integer;
     procedure SetDetailsArrayCount(const Value: Integer);
@@ -124,7 +124,7 @@ type
     function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
     procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
     function GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: LongWord): Pointer; override;
-    property Message: string read FMessage write SetMessage;  // 1
+    property Amessage: string read FAmessage write SetAmessage;  // 1
     property DetailsArray[Index: Integer]: TGoogleAnyProto read GetDetailsArray;  // 2
     property DetailsArrayCount: Integer read GetDetailsArrayCount write SetDetailsArrayCount;
   end;
@@ -155,7 +155,7 @@ implementation
 const
   ComplexNested2FieldMaxID = 2;
   ComplexNested2WireDataSubTypes: array [0..ComplexNested2FieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstVarIntInt32, pbwstVarIntEnum);
+    pbwstUnUsed, pbwstVarIntInt32, pbwstVarIntEnum);
 
 constructor TComplexNested2Proto.Create;
 begin
@@ -223,7 +223,7 @@ end;
 const
   ComplexFieldMaxID = 2;
   ComplexWireDataSubTypes: array [0..ComplexFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstLenString, pbwstNestedMessage);
+    pbwstUnUsed, pbwstLenString, pbwstNestedMessage);
 
 constructor TComplexProto.Create;
 begin
@@ -328,8 +328,8 @@ end;
 const
   MessyFieldMaxID = 12;
   MessyWireDataSubTypes: array [0..MessyFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstLenString, pbwstVarIntBool, pbwstVarIntInt64, pbwstVarIntEnum, pbwstUnused, pbwstLenString, 
-    pbwstUnused, pbwstVarIntInt32, pbwstLenString, pbwstUnused, pbwstUnused, pbwstLenBytes);
+    pbwstUnUsed, pbwstLenString, pbwstVarIntBool, pbwstVarIntInt64, pbwstVarIntEnum, pbwstUnUsed, pbwstLenString, 
+    pbwstUnUsed, pbwstVarIntInt32, pbwstLenString, pbwstUnUsed, pbwstUnUsed, pbwstLenBytes);
 
 constructor TMessyProto.Create;
 begin
@@ -452,7 +452,7 @@ end;
 const
   ErrorStatusFieldMaxID = 2;
   ErrorStatusWireDataSubTypes: array [0..ErrorStatusFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstLenString, pbwstRepteadNestedMessage);
+    pbwstUnUsed, pbwstLenString, pbwstRepteadNestedMessage);
 
 constructor TErrorStatusProto.Create;
 begin
@@ -490,7 +490,7 @@ begin
   Result := nil;
 
   case FieldIdx of
-    1: Result := @FMessage;
+    1: Result := @FAmessage;
     2:begin  // nested - repeated
           if Repeated < Length(FDetailsArray) then
             begin
@@ -513,14 +513,14 @@ begin
     FieldTouched[FieldIdx] := true;
 
   case FieldIdx of
-    1: FMessage := pstring(Value)^;
+    1: FAmessage := pstring(Value)^;
     //2: FDetailsArray; // nested - repeated
   end;
 end;
 
-procedure TErrorStatusProto.SetMessage(const Value: string);
+procedure TErrorStatusProto.SetAmessage(const Value: string);
 begin
-  FMessage := Value;
+  FAmessage := Value;
   FieldTouched[1] := true;
 end;
 
@@ -578,7 +578,7 @@ end;
 const
   GoogleAnyFieldMaxID = 2;
   GoogleAnyWireDataSubTypes: array [0..GoogleAnyFieldMaxID] of TProtoBufWireDataSubType = (
-    pbwstUnused, pbwstLenString, pbwstLenBytes);
+    pbwstUnUsed, pbwstLenString, pbwstLenBytes);
 
 constructor TGoogleAnyProto.Create;
 begin

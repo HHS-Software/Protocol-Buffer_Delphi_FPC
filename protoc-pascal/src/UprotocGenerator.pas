@@ -54,6 +54,7 @@ var i, j, f, t, ln, ln2,
   FieldTypeArrayStr,
   NestedFreeVarStr,
   GetNestedArrayObjectByIndexCaseInsertStr,
+  PackedFieldIndexStr,
   s, s2, s3: string;
 
   Token: PTProtoFieldToken;
@@ -150,6 +151,7 @@ begin
       GetNestedArrayObjectByIndexCaseInsertStr := '';
       ParentIndexStr := '';
       FieldTypeStr := '';
+      PackedFieldIndexStr := '';
 
       OnCreateDefaultList.Clear;
       PrivateFieldStrList.Clear;
@@ -670,6 +672,15 @@ begin
                   for j := 0 to WorkStrList.Count -1 do
                     WriteFieldByIndexStrList.Add(WorkStrList[j]);
                   WriteFieldByIndexStrList.Add('        end;');
+
+                  {*PACKEDFIELDIDS*}
+                  if (Token.ProtoType < pbwstLenString) or (Token.ProtoType > pbwstMapMessage) then
+                    begin
+                      s := '    ' + IntToStr(Token.FieldIndex) + ': Size := Get' + FieldNameStr + 'Count;';
+                      if Length(PackedFieldIndexStr) > 0 then
+                        PackedFieldIndexStr := PackedFieldIndexStr + CRLF;
+                      PackedFieldIndexStr := PackedFieldIndexStr + s;
+                    end;
                 end
 
               else if Token.ProtoType = pbwstLenBytes then
@@ -793,6 +804,26 @@ begin
 
       //Insert private field, GetSet, properties into current header
 
+      if Length(PackedFieldIndexStr) > 0 then
+        begin
+          ln := TemplateStrList.IndexOf(PackedField);
+          ln2 := TemplateStrList.IndexOf(PackedFieldEnd);
+          WorkStrList.Clear;
+          for j := ln + 1 to ln2 - 1 do
+            WorkStrList.Add(TemplateStrList[j]);
+          s := TemplateStrList[ln +1];
+          Delete(s, Pos(TProtoName, s), Length(TProtoName) + 1);
+          PublicFuncPropStrList.Add('    ' + s + ' override;');
+
+          s := WorkStrList.Text;
+          s := StringReplace(s, PackedFieldIndexId, PackedFieldIndexStr, [rfReplaceAll]);
+          s := StringReplace(s, TProtoName, TProtoNameStr, [rfReplaceAll]);
+          WorkStrList.Text := s;
+          SetGetMethodsStrList.AddStrings(WorkStrList);
+          SetGetMethodsStrList.Add('');
+          WorkStrList.Clear;
+        end;
+
       ln := HeaderStrList.IndexOf(PrivateField);
       HeaderStrList.Delete(ln);
       for i := 0 to PrivateFieldStrList.Count - 1 do
@@ -822,7 +853,7 @@ begin
 
 
       if MaxIdInt = 0 then
-        WireSubTypesStr := '    pbwstUnUsed);'
+        WireSubTypesStr := '    ' + WireDataSubTypeAsStr[pbwstUnused] + ');'
       else
         begin
           WireSubTypesStr := '    ';

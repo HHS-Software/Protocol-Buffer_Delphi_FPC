@@ -1,7 +1,7 @@
 {
-Subject to the terms of the MIT license: Copyright (c) 2025 HHS Software Corp.
+Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
 
-Release date:  December 2025. release # 3.
+Release date:  January 2026. release # 4.
 
 ProtocolBuffer.pas - is an engine to send and recv data in Google's Protocol Buffer standard.
 
@@ -26,8 +26,10 @@ The objective of this library is to simplify all aspects as much as possible, an
 This code is good for 32/64 bit and unicode use.  This code will convert to/from UTF8 as needed.
   Note: the code here handles the all proto v3 specifications.  But it does not do many of the complex problems
     addressed by the Google sample code and classes.
-}
 
+Jan 2026 #4:  Added Packed record handlers. Grammar tidy up.
+Dec 2025 #3:  Initial release.
+}
 
 unit ProtocolBuffer;
 
@@ -112,9 +114,10 @@ type
     class procedure AppendSimpleValue(FieldIdx: Integer; DataSubType: TProtoBufWireDataSubType;
             pValue: Pointer; Stream: TStream);
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; virtual; abstract;
-    function ReadFieldByIndex(var FieldldIndexRepeat: LongWord; var Size: Integer): Pointer; virtual; abstract;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; virtual; abstract;
     procedure WriteFieldByIndex(FieldldIndexRepeat: LongWord; Value: Pointer; Size: Integer); virtual; abstract;
-    function GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: LongWord): Pointer; virtual;
+    function GetNestedArrayObjectByIndex(var FieldldIndexRepeat: LongWord): Pointer; virtual;
+    function PackedField(FieldldIndexRepeat: LongWord; var Size: Integer): Boolean; virtual;
     procedure SetParentDetails(ParentIndex: Integer; ParentObject: TProtocolBuffer);
     // Removing a touched flag prevents sending zeros and empty strings
     // note: ProtoBuf standard initializes all fields to zero / empty, so unsent fields are still valid.
@@ -387,7 +390,7 @@ begin
             pbwstLenString, pbwstLenBytes:
               DecodeDatafromStream(WireType, DataSubType, Stream, Bytes, FieldIndexIDRepeat);
 
-            // nested messges
+            // nested messages
             pbwstNestedMessage, pbwstRepteadNestedMessage: begin
               Value64 := ReadVarInt(Bytes, Stream);
               if Value64 = 0 then
@@ -420,7 +423,7 @@ begin
               if Repeated = 0 then
                 Repeated := 1;
 
-              // Key filed
+              // Key field
               Tag := ReadVarInt(Bytes, Stream); // map index tag (1,2)
               FieldSubIdx := ProtoBufTagFieldIndex(Tag);
               FieldIndexIDRepeat := FieldIdx or (FieldSubIdx shl PB_FIELD_SUB_IDX_OFFSET) or
@@ -449,6 +452,23 @@ begin
               else
                 Stream.Seek(0, soEnd);
             end;
+
+          else
+            begin  // the Packed fields (scalar types only)
+              if PackedField(FieldIndexIDRepeat, Size) then
+                begin
+                  WireType := ProtoBufSubTypeToWireType(DataSubType);
+                  Size := ReadVarInt(Bytes, Stream);
+                  while (Size > 0) and (Bytes > 0) do
+                    begin
+                      DecodeDatafromStream(WireType, DataSubType, Stream, Bytes, FieldIndexIDRepeat);
+                      Inc(Repeated);
+                      FieldIndexIDRepeat := FieldIdx or (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                      Dec(Size);
+                    end;
+                end;
+            end;
+
           end;
         end;
 
@@ -666,8 +686,21 @@ begin
           end;
 
         // else normal fields
-        Tag := ProtoBufMakeTag(FieldIdx, WireType);
-        WriteVarInt(Stream, Tag);
+        if PackedField(FieldIndexIDRepeat, Size) then
+          begin
+            if Repeated = 0 then
+              begin
+                Tag := ProtoBufMakeTag(FieldIdx, pbwstLenString);
+                WriteVarInt(Stream, Tag);
+                WriteVarInt(Stream, Size);
+              end;
+          end
+        else
+          begin
+            Tag := ProtoBufMakeTag(FieldIdx, WireType);
+            WriteVarInt(Stream, Tag);
+          end;
+
         pValue := ReadFieldByIndex(FieldIndexIDRepeat, Size);
         if pValue = nil then  // no data field / empty null string / mistake / bug
           Break;
@@ -702,7 +735,7 @@ end;
 
 {  **  extra functions  **  }
 
-function TProtocolBuffer.GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: LongWord): Pointer;
+function TProtocolBuffer.GetNestedArrayObjectByIndex(var FieldldIndexRepeat: LongWord): Pointer;
 begin
   Result := nil;  //  some descendents override this method.  Only used with a RPT array of nested objects.
 end;
@@ -788,4 +821,11 @@ begin
       end;
 end;
 
+function TProtocolBuffer.PackedField(FieldldIndexRepeat: LongWord; var Size: Integer): Boolean;
+begin
+  // Packed data is used in repeated fields, of scalar types (not string or message), for proto 3 upwards.
+  Result := false; // descendants override where needed.
+end;
+
 end.
+

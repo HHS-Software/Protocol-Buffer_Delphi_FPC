@@ -287,3 +287,19 @@ end;
 {*SETBYTESARRAYEND*}
 
 
+{*PACKEDFIELD*}
+function {*TPROTONAME*}.PackedField(FieldIndexIDRepeat: LongWord; var Size: Integer): Boolean;
+var FieldIdx: Word;
+begin
+  FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
+  Result := True;
+  case FieldIdx of
+{*PACKEDFIELDINDEXID*}
+    else
+      begin
+        Result := False;
+        Size := 0;
+      end;
+  end;
+end;
+{*PACKEDFIELDEND*}
