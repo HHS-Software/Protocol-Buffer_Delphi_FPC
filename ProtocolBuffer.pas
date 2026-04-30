@@ -1,7 +1,7 @@
 {
 Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
 
-Release date:  January 2026. release # 4.
+Release date:  April 2026. release # 5.
 
 ProtocolBuffer.pas - is an engine to send and recv data in Google's Protocol Buffer standard.
 
@@ -27,6 +27,7 @@ This code is good for 32/64 bit and unicode use.  This code will convert to/from
   Note: the code here handles the all proto v3 specifications.  But it does not do many of the complex problems
     addressed by the Google sample code and classes.
 
+Apr 2026 #5:  Added NextSetField test.
 Jan 2026 #4:  Added Packed record handlers. Grammar tidy up.
 Dec 2025 #3:  Initial release.
 }
@@ -125,6 +126,7 @@ type
     procedure ResetTouchedFlags;
     function LoSetField: Integer;
     function HiSetField: Integer;
+    function NextSetField(From: Integer): Integer;
     // The main methods to serialize / deserialize data to a stream object
     function EncodeToStream(Stream: TStream): Integer;
     function DecodeToProto(Stream: TStream; Bytes: Integer): Integer;
@@ -807,6 +809,17 @@ begin
         Result := i;
         Break;
       end;
+end;
+
+function TProtocolBuffer.NextSetField(From: Integer): Integer;
+var t: Integer;
+begin
+  Result := -1;
+  t := From;
+  while ((t < Length(FTouchedBits)) and not FTouchedBits[t]) do
+    inc(t);
+  if t < Length(FTouchedBits) then
+    Result := t;
 end;
 
 function TProtocolBuffer.HiSetField: Integer;
