@@ -5,7 +5,8 @@
 //  You can make some limited edits or additions below.  i.e. to add a new property, or a
 //  new procedure.  Be sure to use the existing place holder tokens for PROTONAME, etc.
 //  For major changes, edits to the Generator code will be required as well.
-
+//
+//  Template for use with utility v1.06 or later
 
 {*UNITNAME*}unit;
 
@@ -36,8 +37,8 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
 {*PUBLICFUNCPROC*}
 {*PROPERTIES*}
   end;
@@ -77,7 +78,7 @@ begin
 end;
 
 {*WIREDATASUBTYPEFUNC*}
-function {*TPROTONAME*}.WireDataSubType(Index: Longword): TProtoBufWireDataSubType;
+function {*TPROTONAME*}.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
 begin
   Result := pbwstUnknown;
   if Index <= LongWord(FieldMaxID) then
@@ -87,12 +88,12 @@ end;
 
 {*WIREDATASUBMAPTYPEFUNC*}
 function {*TPROTONAME*}.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
-var FieldIdx, FieldSubIdx: Word;
+var FieldIdx, FieldSubIdx: LongWord;
 begin
   FieldIdx := Index and PB_FIELD_IDX_MASK;
   FieldSubIdx := Index and PB_FIELD_SUB_IDX_MASK shr PB_FIELD_SUB_IDX_OFFSET;
   Result := pbwstUnknown;
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     Result := {*PROTONAME*}WireDataSubTypes[FieldIdx];
   if FieldSubIdx > 0 then
     case FieldIdx of
@@ -101,8 +102,8 @@ begin
 end;
 {*WIREDATASUBMAPTYPEFUNCEND*}
 
-function {*TPROTONAME*}.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
-var FieldIdx, FieldSubIdx, Repeated: Word;
+function {*TPROTONAME*}.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
+var FieldIdx, FieldSubIdx, Repeated: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   FieldSubIdx := FieldIndexIDRepeat and PB_FIELD_SUB_IDX_MASK shr PB_FIELD_SUB_IDX_OFFSET;  // 1 based
@@ -113,17 +114,17 @@ begin
 {*READFIELDBYINDEX*}
   end;
   FieldIndexIDRepeat := FieldIdx or (FieldSubIdx shl PB_FIELD_SUB_IDX_OFFSET) or
-                                    (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                                    (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
 {*READFIELDBYINDEXSIZECASE*}
 end;
 
-procedure {*TPROTONAME*}.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
-var FieldIdx, FieldSubIdx, Repeated: Word;
+procedure {*TPROTONAME*}.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
+var FieldIdx, FieldSubIdx, Repeated: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   FieldSubIdx := FieldIndexIDRepeat and PB_FIELD_SUB_IDX_MASK shr PB_FIELD_SUB_IDX_OFFSET;  // 1 based
   Repeated := FieldIndexIDRepeat shr PB_FIELD_REPEAT_IDX_OFFSET;  // 1 based
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     FieldTouched[FieldIdx] := true;
 {*WRITEFIELDBYINDEXTOUCHDADJUST*}
 
@@ -150,7 +151,7 @@ end.
 {*READFIELDBYINDEXARRAYEND*}
 
 {*WRITEFIELDBYINDEXARRAY*}
-          if Repeated = $FFFF then //  -1 clears the array
+          if Repeated = $FFFFFFFF then //  -1 clears the array
             {*FPROPNAME*} := nil
           else
             begin
@@ -178,7 +179,7 @@ end.
 {*READMAPFIELDBYINDEXEND*}
 
 {*WRITEMAPFIELDBYINDEX*}
-          if Repeated = $FFFF then //  -1 clears the array
+          if Repeated = $FFFFFFFF then //  -1 clears the array
             {*FPROPNAME*} := nil
           else if Repeated > 0 then
             begin
@@ -260,8 +261,8 @@ end;
 
 
 {*GETNESTEDARRAYOBJECTBYINDEX*}
-function {*TPROTONAME*}.GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: LongWord): Pointer;
-var FieldIdx, Repeated: Word;
+function {*TPROTONAME*}.GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: UInt64): Pointer;
+var FieldIdx, Repeated: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Repeated := FieldIndexIDRepeat shr PB_FIELD_REPEAT_IDX_OFFSET;  // 1 based
@@ -270,7 +271,7 @@ begin
   case FieldIdx of
 {*GETNESTEDARRAYOBJECTBYINDEXCASEINSERT*}
   end;
-  FieldIndexIDRepeat := FieldIdx or (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+  FieldIndexIDRepeat := FieldIdx or (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
 end;
 {*GETNESTEDARRAYOBJECTBYINDEXEND*}
 
@@ -288,8 +289,8 @@ end;
 
 
 {*PACKEDFIELD*}
-function {*TPROTONAME*}.PackedField(FieldIndexIDRepeat: LongWord; var Size: Integer): Boolean;
-var FieldIdx: Word;
+function {*TPROTONAME*}.PackedField(FieldIndexIDRepeat: UInt64; var Size: Integer): Boolean;
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Result := True;

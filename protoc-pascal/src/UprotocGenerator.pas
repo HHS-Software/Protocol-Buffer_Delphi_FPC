@@ -457,9 +457,11 @@ begin
                   ln := TemplateStrList.IndexOf(GetNestedArrayObjectByIndex);
                   s := TemplateStrList[ln + 1];
                   Delete(s, Pos('{*TPROTONAME*}.', s), Length('{*TPROTONAME*}.'));
-                  PublicFuncPropStrList.Insert(0, '    ' + s + ' override;');
+                  s := '    ' + s + ' override;';
+                  if PublicFuncPropStrList.IndexOf(s) = -1 then    // 1.05
+                    PublicFuncPropStrList.Insert(0, s);
                   s := '    ' + IntToStr(Token.FieldIndex) + ':begin' + CRLF;
-                  s := s + '      if Repeated >= Get' + NestProtoNameStr + 'Count then' + CRLF;
+                  s := s + '      if Repeated >= LongWord(Get' + NestProtoNameStr + 'Count) then' + CRLF;
                   s := s + '        Set' + NestProtoNameStr + 'Count(Repeated + 1);' + CRLF;
                   s := s + '      Result := Get' + NestProtoNameStr + '(Repeated);' + CRLF;
                   s := s + '      inc(Repeated);' + CRLF;
@@ -996,7 +998,7 @@ begin
             begin
               ln := i;
               s := ClassBodyStrList[ln];
-              s := StringReplace(s, ': Word', ', i: Word', [rfReplaceAll]);
+              s := StringReplace(s, ': LongWord', ', i: LongWord', [rfReplaceAll]);
               ClassBodyStrList[ln] := s;
               Break;
             end;

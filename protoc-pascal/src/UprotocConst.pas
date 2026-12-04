@@ -33,7 +33,7 @@ type
     DefaultVal: string;
   end;
 
-const BuildVersionStr: string = 'v1.04';
+const BuildVersionStr: string = 'v1.06';
 
 const TEMPLATE_FILE_SIZE  = 10000; // MUST be equal or bigger that actual file size;
 

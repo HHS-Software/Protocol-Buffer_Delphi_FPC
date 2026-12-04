@@ -1,6 +1,6 @@
 {
 Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
-  Created with protoc-pascal.exe   Version v1.04  (2026)
+  Created with protoc-pascal.exe   Version v1.06  (2026)
     https://github.com/HHS-Software/Protocol-Buffer_Delphi_FPC
     A utility to read and convert the Google Protocol Buffer v3 system into pascal code.
     The code is designed for the v3 proto.  Later proto versions possibly too.
@@ -38,8 +38,8 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
     property Anint: Integer read FAnint write SetAnint;  // 1
     property Anenum: TPBComplexNested2Enums2 read FAnenum write SetAnenum;  // 2
   end;
@@ -54,8 +54,8 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
     property AstringInComplex: string read FAstringInComplex write SetAstringInComplex;  // 1
     property ANested2Msg: TComplexNested2Proto read FANested2Msg;  // 2
   end;
@@ -67,8 +67,8 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
   end;
 
   TMessyProto = class(TProtocolBuffer)
@@ -94,8 +94,8 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
     procedure SetBytesfield(const Value: Pointer; Size: Integer);
     property Stringfield: string read FStringfield write SetStringfield;  // 1
     property Boolfield: Boolean read FBoolfield write SetBoolfield;  // 2
@@ -121,9 +121,9 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
-    function GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: LongWord): Pointer; override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
+    function GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: UInt64): Pointer; override;
     property Amessage: string read FAmessage write SetAmessage;  // 1
     property DetailsArray[Index: Integer]: TGoogleAnyProto read GetDetailsArray;  // 2
     property DetailsArrayCount: Integer read GetDetailsArrayCount write SetDetailsArrayCount;
@@ -140,8 +140,8 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
     procedure SetValue(const Value: Pointer; Size: Integer);
     property TypeURL: string read FTypeURL write SetTypeURL;  // 1
     property Value: Pointer read FValue;  // 2
@@ -174,15 +174,15 @@ begin
   inherited;
 end;
 
-function TComplexNested2Proto.WireDataSubType(Index: Longword): TProtoBufWireDataSubType;
+function TComplexNested2Proto.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
 begin
   Result := pbwstUnknown;
   if Index <= LongWord(FieldMaxID) then
     Result := ComplexNested2WireDataSubTypes[Index];
 end;
 
-function TComplexNested2Proto.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
-var FieldIdx: Word;
+function TComplexNested2Proto.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Result := nil;
@@ -193,11 +193,11 @@ begin
   end;
 end;
 
-procedure TComplexNested2Proto.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
-var FieldIdx: Word;
+procedure TComplexNested2Proto.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     FieldTouched[FieldIdx] := true;
 
   case FieldIdx of
@@ -244,15 +244,15 @@ begin
   inherited;
 end;
 
-function TComplexProto.WireDataSubType(Index: Longword): TProtoBufWireDataSubType;
+function TComplexProto.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
 begin
   Result := pbwstUnknown;
   if Index <= LongWord(FieldMaxID) then
     Result := ComplexWireDataSubTypes[Index];
 end;
 
-function TComplexProto.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
-var FieldIdx: Word;
+function TComplexProto.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Result := nil;
@@ -263,11 +263,11 @@ begin
   end;
 end;
 
-procedure TComplexProto.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
-var FieldIdx: Word;
+procedure TComplexProto.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     FieldTouched[FieldIdx] := true;
 
   case FieldIdx of
@@ -305,20 +305,20 @@ begin
   inherited;
 end;
 
-function TEmptyMessageProto.WireDataSubType(Index: Longword): TProtoBufWireDataSubType;
+function TEmptyMessageProto.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
 begin
   Result := pbwstUnknown;
   if Index <= LongWord(FieldMaxID) then
     Result := EmptyMessageWireDataSubTypes[Index];
 end;
 
-function TEmptyMessageProto.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
+function TEmptyMessageProto.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
 begin
   Result := nil;
   //  No properties - empty function
 end;
 
-procedure TEmptyMessageProto.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
+procedure TEmptyMessageProto.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
 begin
   //  No properties - empty function
 end;
@@ -352,15 +352,15 @@ begin
   inherited;
 end;
 
-function TMessyProto.WireDataSubType(Index: Longword): TProtoBufWireDataSubType;
+function TMessyProto.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
 begin
   Result := pbwstUnknown;
   if Index <= LongWord(FieldMaxID) then
     Result := MessyWireDataSubTypes[Index];
 end;
 
-function TMessyProto.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
-var FieldIdx: Word;
+function TMessyProto.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Result := nil;
@@ -377,11 +377,11 @@ begin
   end;
 end;
 
-procedure TMessyProto.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
-var FieldIdx: Word;
+procedure TMessyProto.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     FieldTouched[FieldIdx] := true;
 
   case FieldIdx of
@@ -474,15 +474,15 @@ begin
   inherited;
 end;
 
-function TErrorStatusProto.WireDataSubType(Index: Longword): TProtoBufWireDataSubType;
+function TErrorStatusProto.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
 begin
   Result := pbwstUnknown;
   if Index <= LongWord(FieldMaxID) then
     Result := ErrorStatusWireDataSubTypes[Index];
 end;
 
-function TErrorStatusProto.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
-var FieldIdx, FieldSubIdx, Repeated: Word;
+function TErrorStatusProto.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
+var FieldIdx, FieldSubIdx, Repeated: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   FieldSubIdx := FieldIndexIDRepeat and PB_FIELD_SUB_IDX_MASK shr PB_FIELD_SUB_IDX_OFFSET;  // 1 based
@@ -502,14 +502,14 @@ begin
       end;
   end;
   FieldIndexIDRepeat := FieldIdx or (FieldSubIdx shl PB_FIELD_SUB_IDX_OFFSET) or
-                                    (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                                    (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
 end;
 
-procedure TErrorStatusProto.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
-var FieldIdx: Word;
+procedure TErrorStatusProto.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     FieldTouched[FieldIdx] := true;
 
   case FieldIdx of
@@ -554,8 +554,8 @@ begin
     end;
 end;
 
-function TErrorStatusProto.GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: LongWord): Pointer;
-var FieldIdx, Repeated: Word;
+function TErrorStatusProto.GetNestedArrayObjectByIndex(var FieldIndexIDRepeat: UInt64): Pointer;
+var FieldIdx, Repeated: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Repeated := FieldIndexIDRepeat shr PB_FIELD_REPEAT_IDX_OFFSET;  // 1 based
@@ -563,14 +563,14 @@ begin
 
   case FieldIdx of
     2:begin
-      if Repeated >= GetDetailsArrayCount then
+      if Repeated >= LongWord(GetDetailsArrayCount) then
         SetDetailsArrayCount(Repeated + 1);
       Result := GetDetailsArray(Repeated);
       inc(Repeated);
     end;
 
   end;
-  FieldIndexIDRepeat := FieldIdx or (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+  FieldIndexIDRepeat := FieldIdx or (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
 end;
 
 { TGoogleAnyProto }
@@ -597,15 +597,15 @@ begin
   inherited;
 end;
 
-function TGoogleAnyProto.WireDataSubType(Index: Longword): TProtoBufWireDataSubType;
+function TGoogleAnyProto.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
 begin
   Result := pbwstUnknown;
   if Index <= LongWord(FieldMaxID) then
     Result := GoogleAnyWireDataSubTypes[Index];
 end;
 
-function TGoogleAnyProto.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
-var FieldIdx: Word;
+function TGoogleAnyProto.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Result := nil;
@@ -616,11 +616,11 @@ begin
   end;
 end;
 
-procedure TGoogleAnyProto.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
-var FieldIdx: Word;
+procedure TGoogleAnyProto.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     FieldTouched[FieldIdx] := true;
 
   case FieldIdx of

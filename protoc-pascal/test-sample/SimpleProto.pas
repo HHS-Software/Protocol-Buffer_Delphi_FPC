@@ -1,6 +1,6 @@
 {
 Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
-  Created with protoc-pascal.exe   Version v1.04  (2026)
+  Created with protoc-pascal.exe   Version v1.06  (2026)
     https://github.com/HHS-Software/Protocol-Buffer_Delphi_FPC
     A utility to read and convert the Google Protocol Buffer v3 system into pascal code.
     The code is designed for the v3 proto.  Later proto versions possibly too.
@@ -42,9 +42,9 @@ type
     constructor CreateAsNested(ParentIndex: Integer; Parent: TProtocolBuffer);
     destructor Destroy; override;
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; override;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; override;
-    procedure WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer); override;
-    function PackedField(FieldIndexIDRepeat: LongWord; var Size: Integer): Boolean; override;
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; override;
+    procedure WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer); override;
+    function PackedField(FieldIndexIDRepeat: UInt64; var Size: Integer): Boolean; override;
     property ReqId: Integer read FReqId write SetReqId;  // 1
     property Field2: Double read FField2 write SetField2;  // 2
     property SomeString: string read FSomeString write SetSomeString;  // 3
@@ -82,12 +82,12 @@ begin
 end;
 
 function TSimpleProto.WireDataSubType(Index: LongWord): TProtoBufWireDataSubType;
-var FieldIdx, FieldSubIdx: Word;
+var FieldIdx, FieldSubIdx: LongWord;
 begin
   FieldIdx := Index and PB_FIELD_IDX_MASK;
   FieldSubIdx := Index and PB_FIELD_SUB_IDX_MASK shr PB_FIELD_SUB_IDX_OFFSET;
   Result := pbwstUnknown;
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     Result := SimpleWireDataSubTypes[FieldIdx];
   if FieldSubIdx > 0 then
     case FieldIdx of
@@ -95,8 +95,8 @@ begin
     end;
 end;
 
-function TSimpleProto.ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer;
-var FieldIdx, FieldSubIdx, Repeated: Word;
+function TSimpleProto.ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer;
+var FieldIdx, FieldSubIdx, Repeated: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   FieldSubIdx := FieldIndexIDRepeat and PB_FIELD_SUB_IDX_MASK shr PB_FIELD_SUB_IDX_OFFSET;  // 1 based
@@ -134,16 +134,16 @@ begin
         end;
   end;
   FieldIndexIDRepeat := FieldIdx or (FieldSubIdx shl PB_FIELD_SUB_IDX_OFFSET) or
-                                    (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                                    (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
 end;
 
-procedure TSimpleProto.WriteFieldByIndex(FieldIndexIDRepeat: LongWord; Value: Pointer; Size: Integer);
-var FieldIdx, FieldSubIdx, Repeated: Word;
+procedure TSimpleProto.WriteFieldByIndex(FieldIndexIDRepeat: UInt64; Value: Pointer; Size: Integer);
+var FieldIdx, FieldSubIdx, Repeated: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   FieldSubIdx := FieldIndexIDRepeat and PB_FIELD_SUB_IDX_MASK shr PB_FIELD_SUB_IDX_OFFSET;  // 1 based
   Repeated := FieldIndexIDRepeat shr PB_FIELD_REPEAT_IDX_OFFSET;  // 1 based
-  if FieldIdx <= FieldMaxID then
+  if FieldIdx <= LongWord(FieldMaxID) then
     FieldTouched[FieldIdx] := true;
 
   case FieldIdx of
@@ -151,7 +151,7 @@ begin
     2: FField2 := pDouble(Value)^;
     3: FSomeString := pstring(Value)^;
     4: begin
-          if Repeated = $FFFF then //  -1 clears the array
+          if Repeated = $FFFFFFFF then //  -1 clears the array
             FManyInts := nil
           else
             begin
@@ -161,7 +161,7 @@ begin
             end;
         end;
     5: begin
-          if Repeated = $FFFF then //  -1 clears the array
+          if Repeated = $FFFFFFFF then //  -1 clears the array
             FMapStrStr := nil
           else if Repeated > 0 then
             begin
@@ -250,8 +250,8 @@ begin
   SetLength(FMapStrStr, Value);
 end;
 
-function TSimpleProto.PackedField(FieldIndexIDRepeat: LongWord; var Size: Integer): Boolean;
-var FieldIdx: Word;
+function TSimpleProto.PackedField(FieldIndexIDRepeat: UInt64; var Size: Integer): Boolean;
+var FieldIdx: LongWord;
 begin
   FieldIdx := FieldIndexIDRepeat and PB_FIELD_IDX_MASK;
   Result := True;

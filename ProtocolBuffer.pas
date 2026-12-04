@@ -1,7 +1,7 @@
 {
 Subject to the terms of the MIT license: Copyright (c) 2026 HHS Software Corp.
 
-Release date:  April 2026. release # 5.
+Release date:  December 2026. release # 6.
 
 ProtocolBuffer.pas - is an engine to send and recv data in Google's Protocol Buffer standard.
 
@@ -27,6 +27,7 @@ This code is good for 32/64 bit and unicode use.  This code will convert to/from
   Note: the code here handles the all proto v3 specifications.  But it does not do many of the complex problems
     addressed by the Google sample code and classes.
 
+Dec 2026 #6:  Increased allowed sizes of repeated field count, msg field index count and nested msg count to match proto3 specs.
 Apr 2026 #5:  Added NextSetField test.
 Jan 2026 #4:  Added Packed record handlers. Grammar tidy up.
 Dec 2025 #3:  Initial release.
@@ -45,16 +46,20 @@ uses System.Classes, System.SysUtils, System.AnsiStrings;
 
 type
   EProtocolBufferRecursion = class(Exception);
-            // The basic Google Wire data types.
+
+  // The basic Google Wire data types.
   TProtoBufWireDataType = (pbwtVarInt, pbwtFixed64, pbwtLenDelimit, pbwtStartGrp, pbwtEndGrp, pbwtFixed32, pbwtUnknown);
-            // The specific data types defined in .proto message structs
-  TProtoBufWireDataSubType = (pbwstVarIntInt32, pbwstVarIntInt64, pbwstVarIntUInt32, pbwstVarIntUInt64, pbwstVarIntSInt32, pbwstVarIntSInt64, pbwstVarIntBool, pbwstVarIntEnum,
-                             pbwstI64Fixed64, pbwstI64SFixed64, pbwstI64Double,
-                             pbwstLenString, pbwstLenBytes, pbwstNestedMessage, pbwstRepteadNestedMessage, pbwstMapMessage, // added three helper types
-                             pbwstSGroup,
-                             pbwstEGroup,
-                             pbwstI32Fixed32, pbwstI32SFixed32, pbwstI32Float,
-                             pbwstUnknown, pbwstUnUsed);
+
+  // The specific data types defined in .proto message structs
+  TProtoBufWireDataSubType = (
+      pbwstVarIntInt32, pbwstVarIntInt64, pbwstVarIntUInt32, pbwstVarIntUInt64, pbwstVarIntSInt32, pbwstVarIntSInt64, pbwstVarIntBool, pbwstVarIntEnum,
+      pbwstI64Fixed64, pbwstI64SFixed64, pbwstI64Double,
+      pbwstLenString, pbwstLenBytes, pbwstNestedMessage, pbwstRepteadNestedMessage, pbwstMapMessage, // added three helper types
+      pbwstSGroup,
+      pbwstEGroup,
+      pbwstI32Fixed32, pbwstI32SFixed32, pbwstI32Float,
+      pbwstUnknown, pbwstUnUsed);
+
   TProtoBufWireDataSubTypeSet = set of TProtoBufWireDataSubType;
 
   // Some generic types for use as repeat fields - extend as needed.
@@ -105,21 +110,25 @@ type
     function DecodeToProto_Internal(Stream: TStream; Bytes: Integer; var RecurseN: Integer): Integer;
     procedure DecodeDatafromStream(WireType: TProtoBufWireDataType;
             DataSubType: TProtoBufWireDataSubType; Stream: TStream;
-            var Bytes: Integer; var FieldIndexIDRepeat: LongWord);
+            var Bytes: Integer; var FieldIndexIDRepeat: UInt64);
     class procedure EncodeDataToStream(WireType: TProtoBufWireDataType; DataSubType: TProtoBufWireDataSubType;
             pValue: Pointer; Size: Integer; Stream: TStream);
   public
     constructor Create(MaxID: Integer);
     destructor Destroy; override;
+    procedure SetParentDetails(ParentIndex: Integer; ParentObject: TProtocolBuffer); // used only by nested msg objects
+
     // Use this class method as a simple encoder, only when a flat proto struct exists.
     class procedure AppendSimpleValue(FieldIdx: Integer; DataSubType: TProtoBufWireDataSubType;
             pValue: Pointer; Stream: TStream);
+
+    //  access methods of descendant Proto classes
     function WireDataSubType(Index: LongWord): TProtoBufWireDataSubType; virtual; abstract;
-    function ReadFieldByIndex(var FieldIndexIDRepeat: LongWord; var Size: Integer): Pointer; virtual; abstract;
-    procedure WriteFieldByIndex(FieldldIndexRepeat: LongWord; Value: Pointer; Size: Integer); virtual; abstract;
-    function GetNestedArrayObjectByIndex(var FieldldIndexRepeat: LongWord): Pointer; virtual;
-    function PackedField(FieldldIndexRepeat: LongWord; var Size: Integer): Boolean; virtual;
-    procedure SetParentDetails(ParentIndex: Integer; ParentObject: TProtocolBuffer);
+    function ReadFieldByIndex(var FieldIndexIDRepeat: UInt64; var Size: Integer): Pointer; virtual; abstract;
+    procedure WriteFieldByIndex(FieldldIndexRepeat: UInt64; Value: Pointer; Size: Integer); virtual; abstract;
+    function GetNestedArrayObjectByIndex(var FieldldIndexRepeat: UInt64): Pointer; virtual;
+    function PackedField(FieldldIndexRepeat: UInt64; var Size: Integer): Boolean; virtual;
+
     // Removing a touched flag prevents sending zeros and empty strings
     // note: ProtoBuf standard initializes all fields to zero / empty, so unsent fields are still valid.
     procedure UnsetTouchedFlagForDefaultVals(DataSubTypes: TProtoBufWireDataSubTypeSet);
@@ -127,36 +136,36 @@ type
     function LoSetField: Integer;
     function HiSetField: Integer;
     function NextSetField(From: Integer): Integer;
-    // The main methods to serialize / deserialize data to a stream object
+
+    // The main methods to serialize / deserialize data to a stream object, called in the context of descendants.
     function EncodeToStream(Stream: TStream): Integer;
     function DecodeToProto(Stream: TStream; Bytes: Integer): Integer;
-    // Max Id might differ from count if reservations in .proto message exist
-    property FieldMaxID: Integer read FProtoFieldMaxID;
-    // Touched field number match the proto index number (1 based)
-    property FieldTouched[Index: Integer]: Boolean read GetTouched write SetTouched;
+
+    property FieldMaxID: Integer read FProtoFieldMaxID;   // Max Id might differ from count if reservations in .proto message exist
+    property FieldTouched[Index: Integer]: Boolean read GetTouched write SetTouched;  // Index matches the same proto msg index number (1 based)
   end;
 
 
   // Generic conversion functions
   function ProtoBufSubTypeToWireType(WireDataSubType: TProtoBufWireDataSubType): TProtoBufWireDataType;
-  function ProtoBufTagWireType(Tag: Word): TProtoBufWireDataType;  // the wire type (the lower 3 bits).
-  function ProtoBufTagFieldIndex(Tag: Word): Word;  // the field number (the upper 29 bits).
-  function ProtoBufMakeTag(FieldIndex: Word; WireDataType: TProtoBufWireDataType): Word; overload;
-  function ProtoBufMakeTag(FieldIndex: Word; WireDataSubType: TProtoBufWireDataSubType): Word; overload;
+  function ProtoBufTagWireType(Tag: LongWord): TProtoBufWireDataType;  // the wire type (the lower 3 bits).
+  function ProtoBufTagFieldIndex(Tag: LongWord): LongWord;  // the field number (the upper 29 bits). Spec defined allowable max = 16 bit
+  function ProtoBufMakeTag(FieldIndex: LongWord; WireDataType: TProtoBufWireDataType): LongWord; overload;
+  function ProtoBufMakeTag(FieldIndex: LongWord; WireDataSubType: TProtoBufWireDataSubType): LongWord; overload;
 
 const
-  PB_FIELD_IDX_MASK  = $0FFF;
-  PB_FIELD_SUB_IDX_MASK = $F000;
-  PB_FIELD_REPEAT_IDX_MASK = $FFFF0000;
-  PB_FIELD_SUB_IDX_OFFSET = 12;
-  PB_FIELD_REPEAT_IDX_OFFSET = 16;
+  PB_FIELD_IDX_MASK  = $FFFF;
+  PB_FIELD_SUB_IDX_MASK = $FFFF0000;
+  PB_FIELD_REPEAT_IDX_MASK = $FFFFFFFF00000000;
+  PB_FIELD_SUB_IDX_OFFSET = 16;
+  PB_FIELD_REPEAT_IDX_OFFSET = 32;
 
 implementation
 
 const
   PB_TAG_TYPE_BITS = 3;
   PB_TAG_TYPE_MASK = (1 shl PB_TAG_TYPE_BITS) - 1;
-  ProtoBufRecursionLimit = 64;
+  ProtoBufRecursionLimit = 100;
   VARINT_BYTES = 10;
 
 
@@ -175,10 +184,16 @@ begin
   inherited;
 end;
 
+procedure TProtocolBuffer.SetParentDetails(ParentIndex: Integer; ParentObject: TProtocolBuffer);
+begin
+  FParentIndex := ParentIndex;
+  FParentObject := ParentObject;
+end;
+
 
 {  **  encode / decode tags  **  }
 
-function ProtoBufTagWireType(Tag: Word): TProtoBufWireDataType;
+function ProtoBufTagWireType(Tag: LongWord): TProtoBufWireDataType;
 var Value: Cardinal;
 begin
   Result := pbwtUnKnown;
@@ -187,14 +202,19 @@ begin
     Result := TProtoBufWireDataType(Value);
 end;
 
-function ProtoBufTagFieldIndex(Tag: Word): Word;
+function ProtoBufTagFieldIndex(Tag: LongWord): LongWord;
 begin
   Result := Tag shr PB_TAG_TYPE_BITS;
 end;
 
-function ProtoBufMakeTag(FieldIndex: Word; WireDataType: TProtoBufWireDataType): Word;
+function ProtoBufMakeTag(FieldIndex: LongWord; WireDataType: TProtoBufWireDataType): LongWord;
 begin
-  Result := (FieldIndex shl PB_TAG_TYPE_BITS) or Ord(WireDataType);
+  Result := (FieldIndex shl PB_TAG_TYPE_BITS) or (PB_TAG_TYPE_MASK and Byte(Ord(WireDataType)));
+end;
+
+function ProtoBufMakeTag(FieldIndex: LongWord; WireDataSubType: TProtoBufWireDataSubType): LongWord;
+begin
+  Result := ProtoBufMakeTag(FieldIndex, ProtoBufSubTypeToWireType(WireDataSubType));
 end;
 
 function ProtoBufSubTypeToWireType(WireDataSubType: TProtoBufWireDataSubType): TProtoBufWireDataType;
@@ -209,13 +229,6 @@ begin
     else
       Result := pbwtUnknown;
   end;
-end;
-
-function ProtoBufMakeTag(FieldIndex: Word; WireDataSubType: TProtoBufWireDataSubType): Word;
-var WireDataType: TProtoBufWireDataType;
-begin
-  WireDataType := ProtoBufSubTypeToWireType(WireDataSubType);
-  Result := (FieldIndex shl PB_TAG_TYPE_BITS) or Ord(WireDataType);
 end;
 
 
@@ -241,7 +254,7 @@ end;
 
 procedure TProtocolBuffer.DecodeDatafromStream(
   WireType: TProtoBufWireDataType; DataSubType: TProtoBufWireDataSubType;
-  Stream: TStream; var Bytes: Integer; var FieldIndexIDRepeat: LongWord);
+  Stream: TStream; var Bytes: Integer; var FieldIndexIDRepeat: UInt64);
 
   var aByte: Byte;
     i: Integer;
@@ -350,9 +363,9 @@ end;
 function TProtocolBuffer.DecodeToProto_Internal(Stream: TStream; Bytes: Integer; var RecurseN: Integer): Integer;
 var BytesStart, Size: Integer;
     WireType: TProtoBufWireDataType;
-    Tag, LastTag: Word;
-    FieldIndexIDRepeat: LongWord;
-    FieldIdx, FieldSubIdx, Repeated: Word;
+    Tag, LastTag: LongWord;
+    FieldIndexIDRepeat: UInt64;
+    FieldIdx, FieldSubIdx, Repeated: LongWord;
     Value64: UInt64;
     DataSubType: TProtoBufWireDataSubType;
     pValue: Pointer;
@@ -372,7 +385,7 @@ begin
       LastTag := Tag;
 
       FieldIdx := ProtoBufTagFieldIndex(Tag);
-      FieldIndexIDRepeat := FieldIdx or (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+      FieldIndexIDRepeat := FieldIdx or (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
 
       WireType := ProtoBufTagWireType(Tag);
       DataSubType := WireDataSubType(FieldIdx);
@@ -429,7 +442,7 @@ begin
               Tag := ReadVarInt(Bytes, Stream); // map index tag (1,2)
               FieldSubIdx := ProtoBufTagFieldIndex(Tag);
               FieldIndexIDRepeat := FieldIdx or (FieldSubIdx shl PB_FIELD_SUB_IDX_OFFSET) or
-                                      (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                                      (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
               DataSubType := WireDataSubType(FieldIndexIDRepeat);
               WireType := ProtoBufSubTypeToWireType(DataSubType);
               DecodeDatafromStream(WireType, DataSubType, Stream, Bytes, FieldIndexIDRepeat);
@@ -438,7 +451,7 @@ begin
               Tag := ReadVarInt(Bytes, Stream); // map index tag (1,2)
               FieldSubIdx := ProtoBufTagFieldIndex(Tag);
               FieldIndexIDRepeat := FieldIdx or (FieldSubIdx shl PB_FIELD_SUB_IDX_OFFSET) or
-                                      (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                                      (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
               DataSubType := WireDataSubType(FieldIndexIDRepeat);
               WireType := ProtoBufSubTypeToWireType(DataSubType);
               DecodeDatafromStream(WireType, DataSubType, Stream, Bytes, FieldIndexIDRepeat);
@@ -465,7 +478,7 @@ begin
                     begin
                       DecodeDatafromStream(WireType, DataSubType, Stream, Bytes, FieldIndexIDRepeat);
                       Inc(Repeated);
-                      FieldIndexIDRepeat := FieldIdx or (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                      FieldIndexIDRepeat := FieldIdx or (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
                       Dec(Size);
                     end;
                 end;
@@ -518,6 +531,7 @@ var
   tempS32, n: Integer;
   s: string;
   su: UTF8String;
+
 begin
   case DataSubType of
     pbwstVarIntInt32..pbwstVarIntEnum: begin
@@ -588,9 +602,9 @@ var
   pValue: Pointer;
   WireType: TProtoBufWireDataType;
   DataSubType: TProtoBufWireDataSubType;
-  FieldIdx, FieldSubIdx, Repeated: Word;
-  FieldIndexIDRepeat: LongWord;
-  Tag: Word;
+  FieldIdx, FieldSubIdx, Repeated: LongWord;
+  FieldIndexIDRepeat: UInt64;
+  Tag: LongWord;
 
 begin
   Result := 0;
@@ -658,7 +672,7 @@ begin
               Repeated := 1;
             FieldSubIdx := 1;
             FieldIndexIDRepeat := FieldIdx or (FieldSubIdx shl PB_FIELD_SUB_IDX_OFFSET) or
-                                    (Repeated shl PB_FIELD_REPEAT_IDX_OFFSET);
+                                    (UInt64(Repeated) shl PB_FIELD_REPEAT_IDX_OFFSET);
 
             DataSubType := WireDataSubType(FieldIndexIDRepeat);
             WireType := ProtoBufSubTypeToWireType(DataSubType);
@@ -726,7 +740,7 @@ end;
 // Use as a simple encoder, only when a small flat proto struct exists
 class procedure TProtocolBuffer.AppendSimpleValue(FieldIdx: Integer; DataSubType: TProtoBufWireDataSubType;
         pValue: Pointer; Stream: TStream);
-var WireType: TProtoBufWireDataType; Tag: Word;
+var WireType: TProtoBufWireDataType; Tag: LongWord;
 begin
   WireType := ProtoBufSubTypeToWireType(DataSubType);
   Tag := ProtoBufMakeTag(FieldIdx, WireType);
@@ -737,7 +751,7 @@ end;
 
 {  **  extra functions  **  }
 
-function TProtocolBuffer.GetNestedArrayObjectByIndex(var FieldldIndexRepeat: LongWord): Pointer;
+function TProtocolBuffer.GetNestedArrayObjectByIndex(var FieldldIndexRepeat: UInt64): Pointer;
 begin
   Result := nil;  //  some descendents override this method.  Only used with a RPT array of nested objects.
 end;
@@ -755,12 +769,6 @@ begin
   SetLength(FTouchedBits, Count);
 end;
 
-procedure TProtocolBuffer.SetParentDetails(ParentIndex: Integer; ParentObject: TProtocolBuffer);
-begin
-  FParentIndex := ParentIndex;
-  FParentObject := ParentObject;
-end;
-
 procedure TProtocolBuffer.SetTouched(Index: Integer; const Value: Boolean);
 begin
   if Index <= High(FTouchedBits) then
@@ -771,14 +779,14 @@ end;
 
 //  Used to unset touched flags of "default" values (0, empty str) - no need to send these.
 procedure TProtocolBuffer.UnsetTouchedFlagForDefaultVals(DataSubTypes: TProtoBufWireDataSubTypeSet);
-var wdst: TProtoBufWireDataSubType; j, Size: Integer; k: Longword; pValue: Pointer;
+var wdst: TProtoBufWireDataSubType; j, Size: Integer; k: UInt64; pValue: Pointer;
 begin
   for j := 1 to FProtoFieldMaxID do
     begin
-      k := j;
-      wdst := WireDataSubType(k);
+      wdst := WireDataSubType(LongWord(j));
       if not (wdst in DataSubTypes) then
         Continue;
+      k := LongWord(j);
       pValue := ReadFieldByIndex(k, Size);
       if pValue = nil then
         Continue;
@@ -834,7 +842,7 @@ begin
       end;
 end;
 
-function TProtocolBuffer.PackedField(FieldldIndexRepeat: LongWord; var Size: Integer): Boolean;
+function TProtocolBuffer.PackedField(FieldldIndexRepeat: UInt64; var Size: Integer): Boolean;
 begin
   // Packed data is used in repeated fields, of scalar types (not string or message), for proto 3 upwards.
   Result := false; // descendants override where needed.
